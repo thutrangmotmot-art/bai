@@ -1,5 +1,7 @@
 package com.example.flashcard9.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,7 +45,8 @@ fun AddCardScreenPreview() {
         AddCardScreenContent(
             onSave = { _, _, _ -> },
             onNavigateBack = {},
-            onAutoFill = {}
+            onAutoFill = {},
+            onImportFile = {}
         )
     }
 }
@@ -53,6 +57,15 @@ fun AddCardScreen(
     onNavigateBack: () -> Unit = {}
 ) {
     val searchResult by viewModel.searchResult.collectAsStateWithLifecycle()
+
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { 
+            viewModel.importFromUri(it)
+            onNavigateBack() // Quay lại sau khi import xong
+        }
+    }
 
     AddCardScreenContent(
         onSave = { word, pinyin, meaning ->
@@ -69,6 +82,7 @@ fun AddCardScreen(
         onAutoFill = { word ->
             viewModel.searchWord(word)
         },
+        onImportFile = { filePickerLauncher.launch("text/*") },
         searchResult = searchResult
     )
 }
@@ -79,6 +93,7 @@ fun AddCardScreenContent(
     onSave: (String, String, String) -> Unit,
     onNavigateBack: () -> Unit,
     onAutoFill: (String) -> Unit,
+    onImportFile: () -> Unit,
     searchResult: List<com.example.flashcard9.model.DictionaryResponse>? = null
 ) {
     var word by remember { mutableStateOf("") }
@@ -104,6 +119,11 @@ fun AddCardScreenContent(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onImportFile) {
+                        Icon(Icons.Default.FileUpload, contentDescription = "Nhập từ file")
                     }
                 }
             )

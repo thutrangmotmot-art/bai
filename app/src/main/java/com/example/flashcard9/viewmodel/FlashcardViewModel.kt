@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.flashcard9.data.ThemePreferences
@@ -13,8 +14,12 @@ import com.example.flashcard9.model.DictionaryResponse
 import com.example.flashcard9.model.Flashcard
 import com.example.flashcard9.model.FlashcardRepository
 import com.example.flashcard9.receiver.ReminderReceiver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.util.Calendar
 
 data class HomeUiState(
@@ -38,6 +43,37 @@ class FlashcardViewModel(application: Application) : AndroidViewModel(applicatio
 
     init {
         scheduleDailyReminder()
+    }
+
+    fun importFromUri(uri: Uri) = viewModelScope.launch {
+        withContext(Dispatchers.IO) {
+            try {
+                val inputStream = getApplication<Application>().contentResolver.openInputStream(uri)
+                val reader = BufferedReader(InputStreamReader(inputStream))
+                var line: String? = reader.readLine()
+                
+                // Bỏ qua dòng tiêu đề nếu có (ví dụ: word,pinyin,meaning)
+                if (line?.contains("word", ignoreCase = true) == true) {
+                    line = reader.readLine()
+                }
+
+                while (line != null) {
+                    val parts = line.split(",")
+                    if (parts.size >= 3) {
+                        val flashcard = Flashcard(
+                            word = parts[0].trim(),
+                            pinyin = parts[1].trim(),
+                            meaning = parts[2].trim()
+                        )
+                        repository.insert(flashcard)
+                    }
+                    line = reader.readLine()
+                }
+                reader.close()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     private fun scheduleDailyReminder() {
