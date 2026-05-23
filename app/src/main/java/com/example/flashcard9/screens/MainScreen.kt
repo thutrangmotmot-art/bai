@@ -25,6 +25,7 @@ fun MainScreen(viewModel: FlashcardViewModel = viewModel()) {
     val navController = rememberNavController()
     val screens = listOf(
         Screen.Home,
+        Screen.ReviewMenu,
         Screen.Library,
         Screen.Statistics,
         Screen.Settings
@@ -62,7 +63,7 @@ fun MainScreen(viewModel: FlashcardViewModel = viewModel()) {
             composable(Screen.Home.route) { 
                 HomeScreen(
                     viewModel = viewModel,
-                    onStartReview = { navController.navigate(Screen.Flashcard.route) },
+                    onStartReview = { navController.navigate(Screen.ReviewMenu.route) },
                     onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                     onNavigateToAddCard = { navController.navigate(Screen.AddCard.route) }
                 )
@@ -70,8 +71,18 @@ fun MainScreen(viewModel: FlashcardViewModel = viewModel()) {
             composable(Screen.Library.route) { LibraryScreen(viewModel = viewModel) }
             composable(Screen.Statistics.route) { StatisticsScreen(viewModel = viewModel) }
             composable(Screen.Settings.route) { SettingsScreen(viewModel = viewModel) }
+            composable(Screen.ReviewMenu.route) {
+                ReviewMenuScreen(
+                    onNavigateToFlashcard = { navController.navigate(Screen.Flashcard.route) },
+                    onNavigateToGame = { navController.navigate(Screen.Game.route) },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
             composable(Screen.Flashcard.route) { 
                 FlashcardScreen(viewModel = viewModel, onNavigateBack = { navController.popBackStack() }) 
+            }
+            composable(Screen.Game.route) {
+                GameScreen(onNavigateBack = { navController.popBackStack() })
             }
             composable(Screen.Search.route) {
                 SearchScreen(viewModel = viewModel, onNavigateBack = { navController.popBackStack() })

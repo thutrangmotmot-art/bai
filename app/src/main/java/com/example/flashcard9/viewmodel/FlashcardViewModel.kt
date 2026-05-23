@@ -52,20 +52,37 @@ class FlashcardViewModel(application: Application) : AndroidViewModel(applicatio
                 val reader = BufferedReader(InputStreamReader(inputStream))
                 var line: String? = reader.readLine()
                 
-                // Bỏ qua dòng tiêu đề nếu có (ví dụ: word,pinyin,meaning)
-                if (line?.contains("word", ignoreCase = true) == true) {
+                // Bỏ qua dòng tiêu đề nếu có
+                if (line?.contains("word", ignoreCase = true) == true || 
+                    line?.contains("từ", ignoreCase = true) == true) {
                     line = reader.readLine()
                 }
 
                 while (line != null) {
+                    if (line.isBlank()) {
+                        line = reader.readLine()
+                        continue
+                    }
+                    
                     val parts = line.split(",")
                     if (parts.size >= 3) {
-                        val flashcard = Flashcard(
+                        // Trường hợp 1: Đã có đủ thông tin
+                        repository.insert(Flashcard(
                             word = parts[0].trim(),
                             pinyin = parts[1].trim(),
                             meaning = parts[2].trim()
-                        )
-                        repository.insert(flashcard)
+                        ))
+                    } else if (parts.isNotEmpty()) {
+                        // Trường hợp 2: Chỉ có từ vựng -> Tự động tra API
+                        val word = parts[0].trim()
+                        val apiResults = repository.fetchDefinition(word)
+                        apiResults?.firstOrNull()?.let { res ->
+                            repository.insert(Flashcard(
+                                word = res.word,
+                                pinyin = res.phonetic ?: "",
+                                meaning = res.meanings.firstOrNull()?.definitions?.firstOrNull()?.definition ?: "No definition found"
+                            ))
+                        }
                     }
                     line = reader.readLine()
                 }
@@ -162,20 +179,27 @@ class FlashcardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun updateProgress(flashcard: Flashcard, success: Boolean) = viewModelScope.launch {
-        val nextLevel = if (success) {
-            when (flashcard.level) {
+        // Thuật toán Spaced Repetition (Lặp lại ngắt quãng)
+        val nextLevel: String
+        val interval: Long
+
+        if (success) {
+            nextLevel = when (flashcard.level) {
                 "New" -> "Learning"
                 "Learning" -> "Review"
                 "Review" -> "Mastered"
                 else -> "Mastered"
             }
-        } else "Learning"
-
-        val interval = when (nextLevel) {
-            "Learning" -> 10 * 60 * 1000L
-            "Review" -> 24 * 60 * 60 * 1000L
-            "Mastered" -> 7 * 24 * 60 * 60 * 1000L
-            else -> 0L
+            interval = when (nextLevel) {
+                "Learning" -> 1 * 24 * 60 * 60 * 1000L // 1 ngày
+                "Review" -> 3 * 24 * 60 * 60 * 1000L    // 3 ngày
+                "Mastered" -> 7 * 24 * 60 * 60 * 1000L  // 7 ngày
+                else -> 14 * 24 * 60 * 60 * 1000L       // 14 ngày nếu đã Mastered lâu
+            }
+        } else {
+            // Nếu quên, quay lại mức Learning để ôn tập sớm (sau 10 phút)
+            nextLevel = "Learning"
+            interval = 10 * 60 * 1000L
         }
 
         repository.update(flashcard.copy(

@@ -10,6 +10,7 @@ data class Flashcard(
     val word: String,
     val pinyin: String,
     val meaning: String,
+    val example: String = "", // Ví dụ (Tùy chọn)
     val level: String = "New", // New, Learning, Review, Mastered
     val nextReview: Long = System.currentTimeMillis(),
     val quantity: Int = 1
