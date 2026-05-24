@@ -8,7 +8,7 @@ class FlashcardRepository(private val flashcardDao: FlashcardDao) {
 
     private val dictionaryApi: DictionaryApi by lazy {
         Retrofit.Builder()
-            .baseUrl("https://api.dictionaryapi.dev/api/v2/")
+            .baseUrl("https://api.mymemory.translated.net/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(DictionaryApi::class.java)
@@ -36,9 +36,19 @@ class FlashcardRepository(private val flashcardDao: FlashcardDao) {
         return flashcardDao.getCountByLevel(level)
     }
 
-    suspend fun fetchDefinition(word: String): List<DictionaryResponse>? {
+    suspend fun fetchDefinition(word: String, langPair: String = "zh|vi"): String? {
         return try {
-            dictionaryApi.getDefinition(word)
+            val response = dictionaryApi.getTranslation(word, langPair)
+            response.responseData.translatedText
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    suspend fun fetchPinyin(text: String): String? {
+        return try {
+            val response = dictionaryApi.getPinyin(text)
+            response.pinyin.joinToString(" ")
         } catch (e: Exception) {
             null
         }

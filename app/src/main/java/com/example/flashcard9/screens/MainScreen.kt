@@ -31,26 +31,39 @@ fun MainScreen(viewModel: FlashcardViewModel = viewModel()) {
         Screen.Settings
     )
 
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+    val currentRoute = currentDestination?.route
+    
+    // Ẩn BottomBar khi đang trong màn hình học (Flashcard, Game) để tập trung cao độ
+    val showBottomBar = currentRoute != Screen.Flashcard.route && currentRoute != Screen.Game.route
+
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
-                screens.forEach { screen ->
-                    NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = null) },
-                        label = { Text(screen.title) },
-                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                        onClick = {
-                            navController.navigate(screen.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (showBottomBar) {
+                NavigationBar {
+                    screens.forEach { screen ->
+                        // Logic xác định Tab nào đang hoạt động, bao gồm cả các màn hình con
+                        val isSelected = currentDestination?.hierarchy?.any { it.route == screen.route } == true ||
+                                (screen == Screen.ReviewMenu && (currentRoute == Screen.Flashcard.route || currentRoute == Screen.Game.route)) ||
+                                (screen == Screen.Home && currentRoute == Screen.Search.route) ||
+                                (screen == Screen.Library && (currentRoute?.startsWith("hsk") == true || currentRoute == Screen.AddCard.route))
+
+                        NavigationBarItem(
+                            icon = { Icon(screen.icon, contentDescription = null) },
+                            label = { Text(screen.title) },
+                            selected = isSelected,
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -65,7 +78,8 @@ fun MainScreen(viewModel: FlashcardViewModel = viewModel()) {
                     viewModel = viewModel,
                     onStartReview = { navController.navigate(Screen.ReviewMenu.route) },
                     onNavigateToSearch = { navController.navigate(Screen.Search.route) },
-                    onNavigateToAddCard = { navController.navigate(Screen.AddCard.route) }
+                    onNavigateToAddCard = { navController.navigate(Screen.AddCard.route) },
+                    onNavigateToHSK = { navController.navigate(Screen.HSK.route) }
                 )
             }
             composable(Screen.Library.route) { LibraryScreen(viewModel = viewModel) }
@@ -89,6 +103,23 @@ fun MainScreen(viewModel: FlashcardViewModel = viewModel()) {
             }
             composable(Screen.AddCard.route) {
                 AddCardScreen(viewModel = viewModel, onNavigateBack = { navController.popBackStack() })
+            }
+            composable(Screen.HSK.route) {
+                HSKScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onLevelClick = { level ->
+                        navController.navigate("hsk_detail/$level")
+                    }
+                )
+            }
+            composable(Screen.HSKDetail.route) { backStackEntry ->
+                val level = backStackEntry.arguments?.getString("level")?.toIntOrNull() ?: 1
+                HSKDetailScreen(
+                    level = level,
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
         }
     }

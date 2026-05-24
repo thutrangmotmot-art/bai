@@ -21,4 +21,6 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Game : Screen("game", "Trò chơi", Icons.Default.Extension)
     object Search : Screen("search", "Tra cứu", Icons.Default.Search)
     object AddCard : Screen("add_card", "Thêm từ", Icons.Default.Add)
+    object HSK : Screen("hsk", "Từ vựng HSK", Icons.Default.List)
+    object HSKDetail : Screen("hsk_detail/{level}", "Chi tiết HSK", Icons.Default.List)
 }

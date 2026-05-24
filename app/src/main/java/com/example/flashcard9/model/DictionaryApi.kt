@@ -1,24 +1,30 @@
 package com.example.flashcard9.model
 
 import retrofit2.http.GET
-import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface DictionaryApi {
-    @GET("entries/en/{word}")
-    suspend fun getDefinition(@Path("word") word: String): List<DictionaryResponse>
+    @GET("get")
+    suspend fun getTranslation(
+        @Query("q") word: String,
+        @Query("langpair") langPair: String
+    ): TranslationResponse
+
+    // API lấy Pinyin (Sử dụng một dịch vụ public hoặc endpoint khác)
+    @GET("https://pinyin-rest.vercel.app/api/pinyin")
+    suspend fun getPinyin(
+        @Query("text") text: String
+    ): PinyinResponse
 }
 
-data class DictionaryResponse(
-    val word: String,
-    val phonetic: String?,
-    val meanings: List<Meaning>
+data class PinyinResponse(
+    val pinyin: List<String>
 )
 
-data class Meaning(
-    val partOfSpeech: String,
-    val definitions: List<Definition>
+data class TranslationResponse(
+    val responseData: ResponseData
 )
 
-data class Definition(
-    val definition: String
+data class ResponseData(
+    val translatedText: String
 )

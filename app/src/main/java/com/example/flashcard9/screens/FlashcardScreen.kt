@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
@@ -32,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,14 +47,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.flashcard9.model.Flashcard
-import com.example.flashcard9.viewmodel.FlashcardViewModel
-
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.flashcard9.ui.theme.Flashcard9Theme
+import com.example.flashcard9.viewmodel.FlashcardViewModel
 
 @Preview(showBackground = true)
 @Composable
@@ -60,8 +60,8 @@ fun FlashcardScreenPreview() {
     Flashcard9Theme {
         FlashcardScreenContent(
             cardsToReview = listOf(
-                Flashcard(id = 1, word = "Hello", pinyin = "/həˈləʊ/", meaning = "Xin chào"),
-                Flashcard(id = 2, word = "Apple", pinyin = "/ˈæpl/", meaning = "Quả táo")
+                Flashcard(id = 1, word = "你好", pinyin = "nǐ hǎo", meaning = "Xin chào", example = "你好！很高兴认识你。"),
+                Flashcard(id = 2, word = "苹果", pinyin = "píng guǒ", meaning = "Quả táo", example = "我想吃一个苹果。")
             ),
             onUpdateProgress = { _, _ -> },
             onNavigateBack = {}
@@ -79,7 +79,8 @@ fun FlashcardScreen(
     FlashcardScreenContent(
         cardsToReview = cardsToReview,
         onUpdateProgress = { card, success -> viewModel.updateProgress(card, success) },
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onSpeak = { viewModel.speak(it) }
     )
 }
 
@@ -88,10 +89,18 @@ fun FlashcardScreen(
 fun FlashcardScreenContent(
     cardsToReview: List<Flashcard>,
     onUpdateProgress: (Flashcard, Boolean) -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onSpeak: (String) -> Unit = {}
 ) {
     var currentIndex by remember { mutableIntStateOf(0) }
     var isFlipped by remember { mutableStateOf(false) }
+
+    // Tự động phát âm khi hiện từ mới
+    LaunchedEffect(currentIndex) {
+        if (cardsToReview.isNotEmpty() && currentIndex < cardsToReview.size) {
+            onSpeak(cardsToReview[currentIndex].word)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -180,7 +189,8 @@ fun FlashcardScreenContent(
                     FlipCard(
                         card = currentCard,
                         isFlipped = isFlipped,
-                        onFlip = { isFlipped = !isFlipped }
+                        onFlip = { isFlipped = !isFlipped },
+                        onSpeak = { onSpeak(currentCard.word) }
                     )
                 }
 
@@ -247,7 +257,8 @@ fun FlashcardScreenContent(
 fun FlipCard(
     card: Flashcard,
     isFlipped: Boolean,
-    onFlip: () -> Unit
+    onFlip: () -> Unit,
+    onSpeak: () -> Unit
 ) {
     val rotation by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
@@ -282,6 +293,16 @@ fun FlipCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(24.dp)
                 ) {
+                    IconButton(
+                        onClick = onSpeak,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Phát âm",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Text(
                         text = card.word,
                         fontSize = 56.sp,
@@ -323,6 +344,22 @@ fun FlipCard(
                             lineHeight = 40.sp,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
+                        
+                        if (card.example.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(24.dp))
+                            Text(
+                                text = "Ví dụ",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                            )
+                            Text(
+                                text = card.example,
+                                fontSize = 18.sp,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
                     }
                 }
             }

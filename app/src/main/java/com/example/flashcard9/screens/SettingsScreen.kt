@@ -1,23 +1,40 @@
 package com.example.flashcard9.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.flashcard9.viewmodel.FlashcardViewModel
-
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.flashcard9.ui.theme.Flashcard9Theme
+import com.example.flashcard9.viewmodel.FlashcardViewModel
 
 @Preview(showBackground = true)
 @Composable
@@ -31,6 +48,20 @@ fun SettingsScreenPreview() {
 @Composable
 fun SettingsScreen(viewModel: FlashcardViewModel = viewModel()) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri ->
+            uri?.let { viewModel.importFromUri(it) }
+        }
+    )
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+        onResult = { uri ->
+            uri?.let { viewModel.exportToUri(it) }
+        }
+    )
 
     Scaffold(
         topBar = {
@@ -48,6 +79,18 @@ fun SettingsScreen(viewModel: FlashcardViewModel = viewModel()) {
                 title = "Giao diện",
                 subtitle = if (isDarkMode) "Chế độ tối" else "Chế độ sáng",
                 onClick = { viewModel.toggleDarkMode() }
+            )
+            SettingsItem(
+                icon = Icons.Default.FileUpload,
+                title = "Nhập dữ liệu",
+                subtitle = "Nhập bộ thẻ từ file CSV",
+                onClick = { importLauncher.launch(arrayOf("text/*")) }
+            )
+            SettingsItem(
+                icon = Icons.Default.FileDownload,
+                title = "Xuất dữ liệu",
+                subtitle = "Sao lưu bộ thẻ ra file CSV",
+                onClick = { exportLauncher.launch("learnflash_backup.csv") }
             )
             SettingsItem(
                 icon = Icons.Default.Notifications,

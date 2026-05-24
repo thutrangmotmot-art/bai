@@ -1,6 +1,5 @@
 package com.example.flashcard9.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,12 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.flashcard9.model.DictionaryResponse
 import com.example.flashcard9.model.Flashcard
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.flashcard9.viewmodel.FlashcardViewModel
 
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,8 +32,8 @@ fun HomeScreenPreview() {
         HomeScreenContent(
             uiState = HomeUiState(
                 itemList = listOf(
-                    Flashcard(id = 1, word = "Hello", pinyin = "/həˈləʊ/", meaning = "Xin chào"),
-                    Flashcard(id = 2, word = "Apple", pinyin = "/ˈæpl/", meaning = "Quả táo")
+                    Flashcard(id = 1, word = "你好", pinyin = "nǐ hǎo", meaning = "Xin chào"),
+                    Flashcard(id = 2, word = "苹果", pinyin = "píng guǒ", meaning = "Quả táo")
                 ),
                 countNew = 5,
                 countLearning = 10,
@@ -45,6 +42,7 @@ fun HomeScreenPreview() {
             onStartReview = {},
             onNavigateToSearch = {},
             onNavigateToAddCard = {},
+            onNavigateToHSK = {},
             onDeleteCard = {},
             onSellCard = {}
         )
@@ -56,7 +54,8 @@ fun HomeScreen(
     viewModel: FlashcardViewModel,
     onStartReview: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
-    onNavigateToAddCard: () -> Unit = {}
+    onNavigateToAddCard: () -> Unit = {},
+    onNavigateToHSK: () -> Unit = {}
 ) {
     val uiState by viewModel.homeUiState.collectAsState()
 
@@ -65,6 +64,7 @@ fun HomeScreen(
         onStartReview = onStartReview,
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToAddCard = onNavigateToAddCard,
+        onNavigateToHSK = onNavigateToHSK,
         onDeleteCard = { viewModel.delete(it) },
         onSellCard = { viewModel.sellFlashcard(it) }
     )
@@ -77,13 +77,14 @@ fun HomeScreenContent(
     onStartReview: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToAddCard: () -> Unit,
+    onNavigateToHSK: () -> Unit,
     onDeleteCard: (Flashcard) -> Unit,
     onSellCard: (Flashcard) -> Unit
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("LearnFlash", fontWeight = FontWeight.Bold) }
+                title = { Text("LearnFlash HSK", fontWeight = FontWeight.Bold) }
             )
         },
         floatingActionButton = {
@@ -101,12 +102,11 @@ fun HomeScreenContent(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            // Search Bar Placeholder
+            // Thanh tra cứu nhanh
             OutlinedCard(
                 onClick = onNavigateToSearch,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -118,23 +118,43 @@ fun HomeScreenContent(
                 ) {
                     Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray)
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("Tra cứu từ vựng mới...", color = Color.Gray)
+                    Text("Tra cứu Trung - Việt nhanh...", color = Color.Gray)
                 }
             }
 
-            // Statistics Section
-            Row(
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Nút HSK Vocabulary (Đưa lên vị trí ưu tiên)
+            Card(
+                onClick = onNavigateToHSK,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                )
             ) {
-                StatCard("Mới", uiState.countNew.toString(), Color(0xFF42A5F5), Modifier.weight(1f))
-                StatCard("Đang học", uiState.countLearning.toString(), Color(0xFFFFA726), Modifier.weight(1f))
-                StatCard("Đã thuộc", uiState.countMastered.toString(), Color(0xFF66BB6A), Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text("Học từ vựng HSK 1-6", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Danh sách từ vựng tiêu chuẩn", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Start Review Button
+            // Thống kê Section
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Nút Bắt đầu ôn tập
             Button(
                 onClick = onStartReview,
                 modifier = Modifier
@@ -157,7 +177,7 @@ fun HomeScreenContent(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Recent Vocabulary List
+            // Danh sách từ vựng
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
@@ -172,57 +192,6 @@ fun HomeScreenContent(
             }
         }
     }
-}
-
-@Composable
-fun SearchDialog(
-    viewModel: FlashcardViewModel,
-    onDismiss: () -> Unit
-) {
-    var query by remember { mutableStateOf("") }
-    val searchResult by viewModel.searchResult.collectAsState()
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tìm kiếm từ điển") },
-        text = {
-            Column {
-                TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Nhập từ tiếng Anh") },
-                    modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = {
-                        IconButton(onClick = { viewModel.searchWord(query) }) {
-                            Icon(Icons.Default.Search, contentDescription = null)
-                        }
-                    }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                searchResult?.firstOrNull()?.let { result ->
-                    Text("Từ: ${result.word}", fontWeight = FontWeight.Bold)
-                    Text("Phiên âm: ${result.phonetic ?: "N/A"}")
-                    result.meanings.firstOrNull()?.definitions?.firstOrNull()?.let { def ->
-                        Text("Nghĩa: ${def.definition}")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Button(onClick = {
-                            viewModel.insert(Flashcard(
-                                word = result.word,
-                                pinyin = result.phonetic ?: "",
-                                meaning = def.definition
-                            ))
-                            onDismiss()
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Thêm vào bộ thẻ")
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Đóng") }
-        }
-    )
 }
 
 @Composable
@@ -262,32 +231,21 @@ fun FlashcardItem(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = card.word, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(text = "SL: ${card.quantity} - ${card.pinyin}", fontSize = 14.sp, color = Color.Gray)
-                Text(text = card.meaning, fontSize = 16.sp)
+                Text(text = card.pinyin, fontSize = 14.sp, color = Color.Gray)
+                Text(text = card.meaning, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
             }
             
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Sell (Decrement Quantity)
-                IconButton(onClick = onSell) {
-                    Icon(
-                        imageVector = Icons.Default.ShoppingCart,
-                        contentDescription = "Sell",
-                        tint = Color(0xFFFFA726)
-                    )
-                }
-
-                // Delete
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Delete",
-                        tint = Color.Red
+                        tint = Color.Red.copy(alpha = 0.6f)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
-                // Level Badge
                 Surface(
                     color = when (card.level) {
                         "Mastered" -> Color(0xFF66BB6A)
@@ -298,10 +256,15 @@ fun FlashcardItem(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        text = card.level,
+                        text = when(card.level) {
+                            "Mastered" -> "Đã thuộc"
+                            "Review" -> "Ôn tập"
+                            "Learning" -> "Đang học"
+                            else -> "Mới"
+                        },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         color = Color.White,
-                        fontSize = 12.sp
+                        fontSize = 11.sp
                     )
                 }
             }

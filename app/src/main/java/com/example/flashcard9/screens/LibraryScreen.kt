@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.flashcard9.viewmodel.FlashcardViewModel
 
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,8 +24,8 @@ fun LibraryScreenPreview() {
     Flashcard9Theme {
         LibraryScreenContent(
             cards = listOf(
-                Flashcard(id = 1, word = "Hello", pinyin = "/həˈləʊ/", meaning = "Xin chào"),
-                Flashcard(id = 2, word = "Apple", pinyin = "/ˈæpl/", meaning = "Quả táo")
+                Flashcard(id = 1, word = "你好", pinyin = "nǐ hǎo", meaning = "Xin chào"),
+                Flashcard(id = 2, word = "苹果", pinyin = "píng guǒ", meaning = "Quả táo")
             ),
             onDeleteCard = {},
             onSellCard = {}
@@ -62,7 +61,7 @@ fun LibraryScreenContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Thư viện thẻ", fontWeight = FontWeight.Bold) }
+                title = { Text("Thư viện thẻ HSK", fontWeight = FontWeight.Bold) }
             )
         }
     ) { paddingValues ->
@@ -76,7 +75,7 @@ fun LibraryScreenContent(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Tìm kiếm trong thư viện...") },
+                placeholder = { Text("Tìm kiếm từ vựng...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true
             )
@@ -85,7 +84,7 @@ fun LibraryScreenContent(
 
             if (filteredCards.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Không tìm thấy thẻ nào")
+                    Text("Thư viện trống hoặc không tìm thấy thẻ")
                 }
             } else {
                 LazyColumn(

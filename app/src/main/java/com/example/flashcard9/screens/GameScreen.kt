@@ -101,27 +101,38 @@ fun GameScreen(onNavigateBack: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    items(cards) { card ->
+                    items(cards, key = { it.id }) { card ->
                         GameCardItem(
                             card = card,
                             onClick = {
                                 if (!isChecking && !card.isFlipped && !card.isMatched && flippedCards.size < 2) {
-                                    card.isFlipped = true
+                                    // Cập nhật state bằng cách tạo List mới để UI recompose
+                                    cards = cards.map { 
+                                        if (it.id == card.id) it.copy(isFlipped = true) else it 
+                                    }
                                     flippedCards = flippedCards + card.id
                                     
                                     if (flippedCards.size == 2) {
                                         isChecking = true
                                         scope.launch {
                                             delay(1000)
-                                            val first = cards.find { it.id == flippedCards[0] }
-                                            val second = cards.find { it.id == flippedCards[1] }
+                                            val firstId = flippedCards[0]
+                                            val secondId = flippedCards[1]
+                                            val first = cards.find { it.id == firstId }
+                                            val second = cards.find { it.id == secondId }
                                             
                                             if (first?.pairId == second?.pairId) {
-                                                first?.isMatched = true
-                                                second?.isMatched = true
+                                                cards = cards.map {
+                                                    if (it.id == firstId || it.id == secondId) 
+                                                        it.copy(isMatched = true) 
+                                                    else it
+                                                }
                                             } else {
-                                                first?.isFlipped = false
-                                                second?.isFlipped = false
+                                                cards = cards.map {
+                                                    if (it.id == firstId || it.id == secondId) 
+                                                        it.copy(isFlipped = false) 
+                                                    else it
+                                                }
                                             }
                                             flippedCards = emptyList()
                                             isChecking = false
